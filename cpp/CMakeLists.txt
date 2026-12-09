@@ -18,10 +18,14 @@ target_include_directories(skyshot
 find_package(Threads REQUIRED)
 target_link_libraries(skyshot PUBLIC Threads::Threads)
 if(MSVC)
-  target_compile_options(skyshot PUBLIC /W3 /utf-8 /permissive- /EHsc /fp:precise)
+  # Warning level is PRIVATE so consumers (e.g. DSS at /W4) don't inherit it
+  # and hit D9025 "overriding /W4 with /W3".
+  target_compile_options(skyshot PRIVATE /W3)
+  target_compile_options(skyshot PUBLIC /utf-8 /permissive- /EHsc /fp:precise)
   target_compile_definitions(skyshot PUBLIC _CRT_SECURE_NO_WARNINGS NOMINMAX _SILENCE_CXX20_U8PATH_DEPRECATION_WARNING)
 else()
-  target_compile_options(skyshot PUBLIC -Wall -Wextra -Wno-unused-parameter -ffp-contract=off)
+  target_compile_options(skyshot PRIVATE -Wall -Wextra -Wno-unused-parameter)
+  target_compile_options(skyshot PUBLIC -ffp-contract=off)
 endif()
 
 option(SKYSHOT_BUILD_CLI "Build the skyshot command-line executable" ON)
