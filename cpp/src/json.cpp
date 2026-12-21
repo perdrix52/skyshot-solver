@@ -1,6 +1,7 @@
 #include "skyshot/json.hpp"
 
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -269,10 +270,10 @@ struct Parser {
         if (r.ec == std::errc()) return Json(v);
       }
     }
-    double d;
-    auto r = std::from_chars(num.data(), num.data() + num.size(), d);
-    if (r.ec == std::errc::result_out_of_range) fail("number out of range");
-    if (r.ec != std::errc()) fail("invalid number");
+    // Grammar was validated above; copy to get a NUL-terminated string for strtod.
+    std::string numstr(num);
+    double d = std::strtod(numstr.c_str(), nullptr);
+    if (std::isinf(d)) fail("number out of range");
     return Json(d);
   }
   Json value(int depth) {

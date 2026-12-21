@@ -2,7 +2,7 @@
 
 #include <cctype>
 #include <filesystem>
-#include <charconv>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
@@ -37,18 +37,10 @@ std::optional<double> parse_f64(std::string_view s) {
     if (ed == 0) return std::nullopt;
   }
   if (i != body.size()) return std::nullopt;
-  // from_chars does not accept a leading '.' only in some implementations; normalise.
-  std::string norm;
-  if (body[0] == '.') norm = "0";
-  norm.append(body);
-  double v = 0;
-  auto r = std::from_chars(norm.data(), norm.data() + norm.size(), v);
-  if (r.ec == std::errc::result_out_of_range) {
-    // Overflow -> inf, underflow -> 0 (as Rust does).
-    v = std::strtod(norm.c_str(), nullptr);
-  } else if (r.ec != std::errc()) {
-    return std::nullopt;
-  }
+  // The grammar was validated above, so strtod cannot fail to parse.
+  // Overflow -> inf, underflow -> 0/denormal (as Rust does).
+  std::string norm(body);
+  double v = std::strtod(norm.c_str(), nullptr);
   return neg ? -v : v;
 }
 
